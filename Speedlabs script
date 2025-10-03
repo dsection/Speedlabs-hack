@@ -1,0 +1,364 @@
+(function () {
+    let searchBtnAddedTo = null;
+
+    // 🐉 Create the floating dragon toggle button
+    const toggleBtn = document.createElement('button');
+    // Using an image for the dragon icon
+    toggleBtn.innerHTML = '<img src="https://i.imgur.com/K3y1rYI.png" alt="Dragon Icon" style="width: 40px; height: 40px; border-radius: 50%; display: block;">'; // Placeholder image, replace with your dragon image URL
+    Object.assign(toggleBtn.style, {
+        position: 'fixed',
+        top: '50%', // Start vertically centered
+        right: '20px', // Position on the right edge
+        transform: 'translateY(-50%)', // Adjust for vertical centering
+        padding: '5px', // Adjust padding for the image
+        border: 'none',
+        borderRadius: '50%',
+        backgroundColor: '#ffcc00', // Still a nice background color
+        cursor: 'grab', // Indicate it's draggable
+        zIndex: 9999,
+        boxShadow: '0 2px 10px rgba(0,0,0,0.2)',
+        display: 'flex', // Use flexbox to center the image
+        alignItems: 'center',
+        justifyContent: 'center'
+    });
+    document.body.appendChild(toggleBtn);
+
+    // Make the toggle button draggable along the right edge
+    let isDragging = false;
+    let offsetY; // We only need offsetY for vertical movement
+
+    toggleBtn.addEventListener('mousedown', (e) => {
+        isDragging = true;
+        offsetY = e.clientY - toggleBtn.getBoundingClientRect().top;
+        toggleBtn.style.cursor = 'grabbing';
+    });
+
+    document.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        let newTop = e.clientY - offsetY;
+        
+        // Constrain movement to the viewport
+        if (newTop < 0) newTop = 0;
+        if (newTop + toggleBtn.offsetHeight > window.innerHeight) {
+            newTop = window.innerHeight - toggleBtn.offsetHeight;
+        }
+
+        toggleBtn.style.top = newTop + 'px';
+        // Keep the button fixed on the right side
+        toggleBtn.style.right = '20px';
+        toggleBtn.style.left = 'auto'; // Ensure 'left' property doesn't interfere
+        toggleBtn.style.transform = 'none'; // Remove transform for easier positioning during drag
+        e.preventDefault(); // Prevent selection issues while dragging
+    });
+
+    document.addEventListener('mouseup', () => {
+        isDragging = false;
+        toggleBtn.style.cursor = 'grab';
+    });
+
+    // 🪟 Create the dialog box
+    const dialog = document.createElement('div');
+    Object.assign(dialog.style, {
+        position: 'fixed',
+        top: '50%',
+        left: '50%',
+        transform: 'translate(-50%, -50%)',
+        background: '#222',
+        color: '#fff',
+        padding: '20px',
+        borderRadius: '12px',
+        boxShadow: '0 4px 20px rgba(0,0,0,0.5)',
+        zIndex: 10000,
+        display: 'none',
+        textAlign: 'center',
+        width: '300px',
+        fontFamily: 'sans-serif'
+    });
+
+    const heading = document.createElement('h3');
+    heading.innerText = 'Press button for search option';
+    heading.style.marginBottom = '20px';
+
+    const searchTriggerBtn = document.createElement('button');
+    searchTriggerBtn.innerText = '🔍 Click for answers';
+    Object.assign(searchTriggerBtn.style, {
+        padding: '10px 20px',
+        fontSize: '15px',
+        backgroundColor: '#4285F4',
+        color: 'white',
+        border: 'none',
+        borderRadius: '6px',
+        cursor: 'pointer',
+        marginBottom: '10px'
+    });
+
+    const copyBtn = document.createElement('button');
+    copyBtn.innerText = '✂️ Copy question';
+    Object.assign(copyBtn.style, {
+        padding: '10px 20px',
+        fontSize: '15px',
+        backgroundColor: '#4CAF50',
+        color: 'white',
+        border: 'none',
+        borderRadius: '6px',
+        cursor: 'pointer',
+        marginTop: '10px'
+    });
+
+    // --- New: Auto Answer Button ---
+    const autoAnswerBtn = document.createElement('button');
+    autoAnswerBtn.innerText = '🤖 Auto Answer (low accuracy warning!)';
+    Object.assign(autoAnswerBtn.style, {
+        padding: '10px 20px',
+        fontSize: '15px',
+        backgroundColor: '#DAA520', // Gold color for warning
+        color: 'white',
+        border: 'none',
+        borderRadius: '6px',
+        cursor: 'pointer',
+        marginTop: '10px' // Added some margin for spacing
+    });
+
+    // --- New: Math AI Button ---
+    const mathAIBtn = document.createElement('button');
+    mathAIBtn.innerText = '🧠 Math AI';
+    Object.assign(mathAIBtn.style, {
+        padding: '10px 20px',
+        fontSize: '15px',
+        backgroundColor: '#5A53A2', // A new color for this button
+        color: 'white',
+        border: 'none',
+        borderRadius: '6px',
+        cursor: 'pointer',
+        marginTop: '10px'
+    });
+
+    // --- New: Take Screenshot Button ---
+    const screenshotBtn = document.createElement('button');
+    screenshotBtn.innerText = '📸 Take Screenshot';
+    Object.assign(screenshotBtn.style, {
+        padding: '10px 20px',
+        fontSize: '15px',
+        backgroundColor: '#FF5733', // A distinct color
+        color: 'white',
+        border: 'none',
+        borderRadius: '6px',
+        cursor: 'pointer',
+        marginTop: '10px'
+    });
+
+    dialog.appendChild(heading);
+    dialog.appendChild(searchTriggerBtn);
+    dialog.appendChild(document.createElement('br'));
+    dialog.appendChild(copyBtn);
+    dialog.appendChild(document.createElement('br'));
+    dialog.appendChild(autoAnswerBtn);
+    dialog.appendChild(document.createElement('br'));
+    dialog.appendChild(mathAIBtn);
+    dialog.appendChild(document.createElement('br'));
+    dialog.appendChild(screenshotBtn);
+    document.body.appendChild(dialog);
+
+    // Toggle dialog open/close
+    toggleBtn.onclick = (e) => {
+        if (!isDragging) {
+            dialog.style.display = dialog.style.display === 'none' ? 'block' : 'none';
+        }
+        e.stopPropagation();
+    };
+
+    // Copy question to clipboard
+    copyBtn.onclick = () => {
+        const questionBox = document.querySelector('.question-body');
+        if (!questionBox) return;
+        const text = questionBox.innerText.trim();
+        navigator.clipboard.writeText(text);
+    };
+
+    // Add 🔍 search button to top-right of question
+    function addSearchButton() {
+        const questionBox = document.querySelector('.question-body');
+        if (!questionBox || questionBox === searchBtnAddedTo) return;
+
+        questionBox.querySelector('.google-search-btn')?.remove();
+        questionBox.style.position = 'relative';
+
+        const searchBtn = document.createElement('button');
+        searchBtn.innerText = '🔍';
+        searchBtn.title = 'Search in Google';
+        searchBtn.className = 'google-search-btn';
+        Object.assign(searchBtn.style, {
+            position: 'absolute',
+            top: '6px',
+            right: '6px',
+            padding: '6px 10px',
+            fontSize: '16px',
+            backgroundColor: '#4285F4',
+            color: '#fff',
+            border: 'none',
+            borderRadius: '6px',
+            cursor: 'pointer',
+            zIndex: 1000,
+            boxShadow: '0 2px 5px rgba(0,0,0,0.2)'
+        });
+
+        searchBtn.onclick = () => {
+            const query = encodeURIComponent(questionBox.innerText.trim() + ' answer');
+            window.open(`https://www.google.com/search?q=${query}`, '_blank');
+        };
+
+        questionBox.appendChild(searchBtn);
+        searchBtnAddedTo = questionBox;
+        console.log('✅ Search button added.');
+    }
+
+    // When "Click for answers" is pressed
+    searchTriggerBtn.onclick = () => {
+        addSearchButton();
+        dialog.style.display = 'none';
+    };
+
+    // --- Auto Answer functionality ---
+    autoAnswerBtn.onclick = () => {
+        dialog.style.display = 'none';
+        (async function() {
+            const actionDelay = 50;
+            let iterationCount = 0;
+            function clickElementBySelector(selector) {
+                return new Promise(resolve => {
+                    const element = document.querySelector(selector);
+                    if (element) {
+                        element.click();
+                        resolve(true);
+                    } else {
+                        resolve(false);
+                    }
+                });
+            }
+            async function automateRepetitiveClicks() {
+                console.log("Starting repetitive automation (FAST MODE)...");
+                while (true) {
+                    iterationCount++;
+                    const aSelector = 'input.el-radio-button__original-radio[value="A"]';
+                    await clickElementBySelector(aSelector);
+                    await new Promise(r => setTimeout(r, actionDelay));
+                    const submitSelector = '.button.success';
+                    await clickElementBySelector(submitSelector);
+                    await new Promise(r => setTimeout(r, actionDelay));
+                    const skipSelector = '.button.danger';
+                    await clickElementBySelector(skipSelector);
+                    await new Promise(r => setTimeout(r, actionDelay));
+                    await new Promise(r => setTimeout(r, actionDelay * 2));
+                }
+            }
+            automateRepetitiveClicks();
+        })();
+    };
+
+    // --- Math AI functionality ---
+    function addMathAIFrame() {
+        const questionBox = document.querySelector('.question-body');
+        if (!questionBox) return;
+
+        const existingIframe = document.querySelector('.math-gpt-iframe');
+        if (existingIframe) {
+            existingIframe.remove();
+        }
+
+        const iframe = document.createElement('iframe');
+        iframe.src = 'https://math-gpt.org/';
+        iframe.className = 'math-gpt-iframe';
+        Object.assign(iframe.style, {
+            width: '100%',
+            height: '400px',
+            border: '2px solid #5A53A2',
+            borderRadius: '8px',
+            marginTop: '20px'
+        });
+
+        questionBox.after(iframe);
+        console.log('✅ Math AI loaded below the question.');
+    }
+
+    mathAIBtn.onclick = () => {
+        dialog.style.display = 'none';
+        addMathAIFrame();
+    };
+
+    // --- New: Screenshot functionality ---
+    let html2canvasLoaded = false;
+    function loadHtml2canvas() {
+        if (html2canvasLoaded) return;
+        const script = document.createElement('script');
+        script.src = 'https://html2canvas.hertzen.com/dist/html2canvas.min.js';
+        script.onload = () => {
+            html2canvasLoaded = true;
+            console.log('✅ html2canvas library loaded.');
+        };
+        document.head.appendChild(script);
+    }
+
+    screenshotBtn.onclick = () => {
+        if (!window.html2canvas) {
+            console.error('html2canvas library is not loaded yet. Please wait a moment and try again.');
+            return;
+        }
+
+        const questionBox = document.querySelector('.question-body');
+        if (!questionBox) {
+            alert('❌ No question found to screenshot.');
+            return;
+        }
+        
+        dialog.style.display = 'none';
+
+        // Take the screenshot of the question box
+        html2canvas(questionBox).then(canvas => {
+            // Option 1: Download the image automatically
+            const link = document.createElement('a');
+            link.download = 'question-screenshot.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            link.remove();
+            
+            // Option 2: Copy the image to the clipboard silently
+            // This feature requires a secure context (HTTPS) and may not work in all browsers
+            try {
+                canvas.toBlob(blob => {
+                    const item = new ClipboardItem({'image/png': blob});
+                    navigator.clipboard.write([item]);
+                    console.log('✅ Screenshot copied to clipboard.');
+                }, 'image/png');
+            } catch (err) {
+                console.error('❌ Failed to copy screenshot to clipboard:', err);
+            }
+        });
+    };
+
+    // Auto re-add on new question or page load
+    const observer = new MutationObserver(() => {
+        setTimeout(() => {
+            const questionBox = document.querySelector('.question-body');
+            const searchBtn = document.querySelector('.google-search-btn');
+            const mathIframe = document.querySelector('.math-gpt-iframe');
+
+            if (questionBox && !searchBtn) {
+                addSearchButton();
+            }
+
+            if (questionBox && !mathIframe) {
+                addMathAIFrame();
+            }
+        }, 200);
+    });
+
+    observer.observe(document.body, {
+        childList: true,
+        subtree: true
+    });
+
+    // Run once at start
+    loadHtml2canvas(); // Load the library as soon as the script runs
+    addSearchButton();
+    addMathAIFrame();
+})();
